@@ -5832,7 +5832,10 @@ fn left_panel_omits_drive_when_cloud_disabled() {
     App::test((), |mut app| async move {
         initialize_app(&mut app);
 
-        let enabled_views = app.read(Workspace::compute_left_panel_views);
+        let enabled_views = {
+            let _guard = crate::test_util::cloud_disabled::CloudDisabledGuard::enabled();
+            app.read(Workspace::compute_left_panel_views)
+        };
         assert!(
             enabled_views.contains(&ToolPanelView::WarpDrive),
             "Warp Drive is available while cloud is enabled"

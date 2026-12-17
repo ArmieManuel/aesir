@@ -4884,6 +4884,10 @@ impl Workspace {
         request_type: ChangelogRequestType,
         ctx: &mut ViewContext<Self>,
     ) {
+        // AESIR: the changelog is fetched from the update server, which an offline build lacks.
+        if ChannelState::is_cloud_disabled() {
+            return;
+        }
         self.changelog_model.update(ctx, |changelog_model, ctx| {
             changelog_model.check_for_changelog(request_type, ctx);
             ctx.notify();

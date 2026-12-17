@@ -51,8 +51,11 @@ jobs:
       - name: Build
         run: cargo build --release --bin "$BIN" --features gui
 
+      - name: Test warp_core
+        run: cargo test --release -p warp_core
+
       - name: Test cloud-disabled behaviour
-        run: cargo test -p warp --features gui -- cloud_disabled
+        run: cargo test --release -p warp --features gui --lib -- cloud_disabled
 
       - name: Disk usage after build
         if: always()

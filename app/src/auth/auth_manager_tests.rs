@@ -407,12 +407,15 @@ fn login_gated_feature_does_not_open_login_when_cloud_disabled() {
             });
         };
 
-        attempt_gated_features(&mut app);
-        assert_eq!(
-            attempts.load(Ordering::Relaxed),
-            2,
-            "an anonymous user is prompted to log in when cloud is enabled"
-        );
+        {
+            let _guard = CloudDisabledGuard::enabled();
+            attempt_gated_features(&mut app);
+            assert_eq!(
+                attempts.load(Ordering::Relaxed),
+                2,
+                "an anonymous user is prompted to log in when cloud is enabled"
+            );
+        }
 
         attempts.store(0, Ordering::Relaxed);
         let _guard = CloudDisabledGuard::new();
