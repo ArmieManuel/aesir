@@ -11,7 +11,7 @@ Param (
     [ValidateSet('app', 'tui', 'cli')]
     [String]$ARTIFACT = 'app',
 
-    [ValidateSet('local', 'dev', 'preview', 'stable', 'oss')]
+    [ValidateSet('local', 'dev', 'preview', 'stable', 'oss', 'aesir')]
     [String]$CHANNEL = 'dev',
 
     [Alias('release-tag')]
@@ -87,6 +87,11 @@ $CAN_EXECUTE_ARCH = -not ($ARCH -eq 'arm64' -and $HOST_ARCH -eq 'x64')
 
 $ErrorActionPreference = 'Stop'
 
+# AESIR: Aesir builds are unsigned, so never require signatures for them.
+if ("$CHANNEL" -eq 'aesir') {
+    $REQUIRE_SIGNATURES = $False
+}
+
 function Assert-ValidSignature {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
         'PSUseCompatibleCommands',
@@ -109,6 +114,9 @@ $IS_CLI = $ARTIFACT -eq 'cli'
 
 if ($DEBUG_BUILD) {
     $CARGO_PROFILE = 'dev'
+} elseif ("$CHANNEL" -eq 'aesir') {
+    # AESIR: plain release profile; the LTO profile is too slow for CI on a cold cache.
+    $CARGO_PROFILE = 'release'
 } elseif (($IS_TUI -or $IS_CLI) -and (("$CHANNEL" -eq 'local') -or ("$CHANNEL" -eq 'dev'))) {
     $CARGO_PROFILE = 'rclida'
 } elseif ($IS_TUI -or $IS_CLI) {
@@ -161,6 +169,12 @@ if ("$CHANNEL" -eq 'local') {
     # The OSS channel does not ship Sentry, so drop the crash_reporting feature
     # (which would otherwise pull in the Sentry SDK as a dependency).
     $FEATURES = 'release_bundle,gui'
+} elseif ("$CHANNEL" -eq 'aesir') {
+    # AESIR: offline fork; no crash reporting.
+    $WARP_BIN = 'aesir'
+    $BINARY_NAME = 'aesir.exe'
+    $APP_NAME = 'Aesir'
+    $FEATURES = 'release_bundle,gui'
 }
 
 if ($IS_TUI) {
@@ -212,6 +226,10 @@ if ($IS_TUI) {
 
 $BINARY_PATH = "$CARGO_TARGET_OUTPUT_DIR\$BINARY_NAME"
 $BUNDLE_ID = "dev.warp.$APP_NAME"
+if ("$CHANNEL" -eq 'aesir') {
+    # AESIR: must match the AppId in crates/warp_core/src/channel/aesir.rs.
+    $BUNDLE_ID = 'dev.aesir.Aesir'
+}
 $INSTALLER_OUTPUT_DIR = "$WINDOWS_INSTALLER_DIR\Output"
 $INSTALLER_NAME = "$($APP_NAME)$($FILE_ENDING)"
 $INSTALLER_PATH = "$($INSTALLER_OUTPUT_DIR)\$($INSTALLER_NAME).exe"

@@ -2,8 +2,6 @@
 ; SEE THE DOCUMENTATION FOR DETAILS ON CREATING INNO SETUP SCRIPT FILES!
 #include "environment.iss"
 
-#define MyAppPublisher "Denver Technologies, Inc."
-#define MyAppURL "https://www.warp.dev/"
 #ifndef MyAppName
   #define MyAppName "WarpDev"
 #endif
@@ -15,6 +13,16 @@
 #endif
 #ifndef ReleaseChannel
   #define ReleaseChannel "dev"
+#endif
+#if ReleaseChannel == "aesir"
+  ; AESIR: no upstream publisher/URL/AUMID prefix for the offline fork.
+  #define MyAppPublisher "Aesir"
+  #define MyAppURL "https://github.com/ArmieManuel/aesir"
+  #define AumidPrefix "dev.aesir."
+#else
+  #define MyAppPublisher "Denver Technologies, Inc."
+  #define MyAppURL "https://www.warp.dev/"
+  #define AumidPrefix "dev.warp."
 #endif
 #ifndef TargetProfileDir
   #define TargetProfileDir "target\release-lto-debug_assertions"
@@ -29,7 +37,8 @@
   ((ReleaseChannel == "local") ? "Local" : \
   ((ReleaseChannel == "integration") ? "Integration" : \
   ((ReleaseChannel == "oss") ? "Oss" : \
-  "Unknown")))))
+  ((ReleaseChannel == "aesir") ? "Oss" : \
+  "Unknown"))))))
 #define AppMutexName "Local\Warp" + ChannelPascalCase + "_SingleInstance"
 
 
@@ -57,8 +66,11 @@ OutputBaseFilename={#OutputName}
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
+#if ReleaseChannel != "aesir"
+; AESIR: the Warp wizard images are not used for Aesir; Inno's defaults apply.
 WizardSmallImageFile="installer-images\warp-logo.bmp"
 WizardImageFile="installer-images\warp-banner.bmp"
+#endif
 SetupIconFile="..\..\app\channels\{#ReleaseChannel}\icon\no-padding\icon.ico"
 UninstallDisplayIcon="{app}\icon.ico"
 ; Force close previous Warp if it hasn't shut down yet.
@@ -140,8 +152,8 @@ Type: filesandordirs; Name: "{localappdata}\warp\{#MyAppName}"
 Type: filesandordirs; Name: "{app}\bin"
 
 [Icons]
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; AppUserModelID: "dev.warp.{#MyAppName}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; AppUserModelID: "dev.warp.{#MyAppName}"; Tasks: desktopicon
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; AppUserModelID: "{#AumidPrefix}{#MyAppName}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; AppUserModelID: "{#AumidPrefix}{#MyAppName}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: postinstall runhidden nowait
@@ -247,6 +259,8 @@ begin
     CmdScriptName := 'oz.cmd'
 #elif ReleaseChannel == "oss"
     CmdScriptName := 'warp-oss.cmd';
+#elif ReleaseChannel == "aesir"
+    CmdScriptName := 'aesir.cmd';
 #else
     CmdScriptName := 'oz-{#ReleaseChannel}.cmd';
 #endif

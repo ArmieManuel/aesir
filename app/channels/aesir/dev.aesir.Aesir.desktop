@@ -1,0 +1,20 @@
+[Desktop Entry]
+Version=1.0
+
+Type=Application
+
+Name=Aesir
+GenericName=Terminal Emulator
+
+Exec=aesir %U
+StartupWMClass=dev.aesir.Aesir
+
+Keywords=shell;prompt;command;commandline;cmd;
+
+Icon=dev.aesir.Aesir
+
+Categories=System;TerminalEmulator;
+
+Terminal=false
+
+MimeType=x-scheme-handler/aesir;

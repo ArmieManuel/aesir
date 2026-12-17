@@ -23,6 +23,10 @@ else
   CHANNEL_SUFFIX="${BINARY_NAME#warp}"
 fi
 PACKAGE_NAME="warp-terminal$CHANNEL_SUFFIX"
+if [ "$RELEASE_CHANNEL" = "aesir" ]; then
+  # AESIR: BINARY_NAME has no "warp" prefix to strip for this channel.
+  PACKAGE_NAME="aesir"
+fi
 
 
 # Adding NO_STRIP to stop linuxdeploy from attempting to strip symbols

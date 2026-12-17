@@ -8,7 +8,7 @@ on:
       bin:
         description: Cargo binary to build
         required: false
-        default: warp-oss
+        default: aesir
         type: string
 
 env:
@@ -16,7 +16,7 @@ env:
   RUSTFLAGS: -C debuginfo=line-tables-only --cfg=web_sys_unstable_apis
   WARP_SKIP_COMMON_SKILLS_INSTALL: "1"
   WARP_SKIP_SUDO_PROMPT: "1"
-  BIN: ${{ inputs.bin || 'warp-oss' }}
+  BIN: ${{ inputs.bin || 'aesir' }}
 
 concurrency:
   group: aesir-${{ github.ref }}
@@ -26,6 +26,9 @@ jobs:
   build-linux:
     runs-on: ubuntu-22.04
     timeout-minutes: 350
+    env:
+      # Lets linuxdeploy and the AppImage plugin run without FUSE on the runner.
+      APPIMAGE_EXTRACT_AND_RUN: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,7 +52,26 @@ jobs:
         run: df -h
 
       - name: Build
+        if: env.BIN != 'aesir'
         run: cargo build --release --bin "$BIN" --features gui
+
+      - name: Install bundling tools
+        if: env.BIN == 'aesir'
+        run: |
+          ./script/linux/install_linuxdeploy
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          ./script/install_cargo_release_deps --no-build-deps
+
+      - name: Generate Aesir icons
+        if: env.BIN == 'aesir'
+        run: python3 script/aesir/gen_icons.py app/channels/aesir/icon/no-padding
+
+      - name: Bundle AppImage
+        if: env.BIN == 'aesir'
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          ./script/linux/bundle --channel aesir --packages appimage
+          ls -l target/release/bundle/linux/
 
       - name: Test warp_core
         run: cargo test --release -p warp_core
@@ -61,10 +83,20 @@ jobs:
         if: always()
         run: df -h
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload AppImage
+        if: env.BIN == 'aesir'
+        uses: actions/upload-artifact@v4
         with:
           name: aesir-linux
-          path: target/release/${{ inputs.bin || 'warp-oss' }}
+          path: target/release/bundle/linux/Aesir-x86_64.AppImage
+          if-no-files-found: error
+
+      - name: Upload binary
+        if: env.BIN != 'aesir'
+        uses: actions/upload-artifact@v4
+        with:
+          name: aesir-linux
+          path: target/release/${{ inputs.bin }}
           if-no-files-found: error
 
   build-windows:
@@ -100,16 +132,79 @@ jobs:
         run: Get-PSDrive C | Format-List Name, Used, Free
 
       - name: Build
+        if: env.BIN != 'aesir'
         shell: pwsh
         run: cargo build --release --bin $env:BIN --features gui
+
+      - name: Install bundling tools
+        if: env.BIN == 'aesir'
+        shell: bash
+        run: |
+          choco install innosetup -y --no-progress
+          echo "C:\Program Files (x86)\Inno Setup 6" >> "$GITHUB_PATH"
+          ./script/install_cargo_release_deps --no-build-deps
+
+      - name: Generate Aesir icons
+        if: env.BIN == 'aesir'
+        shell: pwsh
+        run: python script/aesir/gen_icons.py app/channels/aesir/icon/no-padding
+
+      # Builds aesir.exe, prepares resources, and runs Inno Setup unsigned. A failure here
+      # still lets the zip step below produce the fallback artifact from the built exe.
+      - name: Bundle installer
+        id: bundle
+        if: env.BIN == 'aesir'
+        continue-on-error: true
+        shell: pwsh
+        run: ./script/windows/bundle.ps1 -CHANNEL aesir
+
+      - name: Package zip fallback
+        if: env.BIN == 'aesir'
+        shell: pwsh
+        run: |
+          $out = "target\x86_64-pc-windows-msvc\release"
+          $assets = "app\assets\windows\x64"
+          if (-not (Test-Path "$out\aesir.exe")) { throw "Missing $out\aesir.exe" }
+          $stage = "aesir-windows"
+          New-Item -ItemType Directory -Force "$stage\x64" | Out-Null
+          Copy-Item "$out\aesir.exe" $stage
+          if (Test-Path "$out\resources") {
+            Copy-Item "$out\resources" "$stage\resources" -Recurse
+          } else {
+            Write-Warning "Bundled resources were not prepared; zip will lack them."
+          }
+          Copy-Item "app\channels\aesir\icon\no-padding\icon.ico" $stage
+          foreach ($f in "conpty.dll","vcruntime140.dll","vcruntime140_1.dll","msvcp140.dll","dxcompiler.dll","dxil.dll") {
+            Copy-Item "$assets\$f" $stage
+          }
+          Copy-Item "$assets\OpenConsole.exe" "$stage\x64"
+          Copy-Item "app\assets\bundled\bootstrap\pwsh.ps1" $stage
+          Compress-Archive -Path "$stage\*" -DestinationPath aesir-windows.zip -Force
+          if (Test-Path script\windows\Output\AesirSetup.exe) {
+            Write-Output "Installer built: script\windows\Output\AesirSetup.exe"
+          } else {
+            Write-Warning "Installer was NOT built; only aesir-windows.zip is available."
+          }
 
       - name: Disk usage after build
         if: always()
         shell: pwsh
         run: Get-PSDrive C | Format-List Name, Used, Free
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload installer and zip
+        if: env.BIN == 'aesir'
+        uses: actions/upload-artifact@v4
         with:
           name: aesir-windows
-          path: target/release/${{ inputs.bin || 'warp-oss' }}.exe
+          path: |
+            aesir-windows.zip
+            script/windows/Output/AesirSetup.exe
+          if-no-files-found: warn
+
+      - name: Upload binary
+        if: env.BIN != 'aesir'
+        uses: actions/upload-artifact@v4
+        with:
+          name: aesir-windows
+          path: target/release/${{ inputs.bin }}.exe
           if-no-files-found: error

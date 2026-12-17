@@ -172,6 +172,9 @@ elif [[ $RELEASE_CHANNEL = "local" || $RELEASE_CHANNEL = "dev" ]]; then
   else
     CARGO_PROFILE="release-lto-debug_assertions"
   fi
+elif [[ $RELEASE_CHANNEL = "aesir" ]]; then
+  # AESIR: plain release profile; the LTO profile is too slow for CI on a cold cache.
+  CARGO_PROFILE="release"
 else
   if [[ "$ARTIFACT" == "cli" || "$ARTIFACT" == "warpctrl" || "$ARTIFACT" == "tui" ]]; then
     CARGO_PROFILE="release-cli"
@@ -230,6 +233,12 @@ elif [[ $RELEASE_CHANNEL = "oss" ]]; then
   # The OSS channel does not ship Sentry, so drop the crash_reporting feature
   # (which would otherwise pull in the Sentry SDK as a dependency).
   FEATURES="release_bundle"
+elif [[ $RELEASE_CHANNEL = "aesir" ]]; then
+  # AESIR: offline fork; no crash reporting.
+  WARP_BIN="aesir"
+  BINARY_NAME="aesir"
+  APP_NAME="Aesir"
+  FEATURES="release_bundle"
 fi
 
 # Artifact-specific binary naming
@@ -281,6 +290,10 @@ if [[ -n "$EXTRA_FEATURES" ]]; then
 fi
 
 BUNDLE_ID="dev.warp.$APP_NAME"
+if [[ $RELEASE_CHANNEL = "aesir" ]]; then
+  # AESIR: must match the AppId in crates/warp_core/src/channel/aesir.rs.
+  BUNDLE_ID="dev.aesir.Aesir"
+fi
 EXECUTABLE_PATH="$CARGO_TARGET_OUTPUT_DIR/$WARP_BIN"
 DEBUG_EXECUTABLE_PATH="$EXECUTABLE_PATH.debug"
 
