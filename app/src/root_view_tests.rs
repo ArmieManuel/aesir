@@ -659,3 +659,38 @@ fn onboarding_slides_skip_content_deep_link_terminal() {
         });
     });
 }
+
+#[test]
+fn onboarding_skips_auth_when_cloud_disabled() {
+    App::test((), |mut app| async move {
+        crate::workspace::view::tests::initialize_app(&mut app);
+        let _guard = crate::test_util::cloud_disabled::CloudDisabledGuard::new();
+        app.update(|ctx| {
+            AuthStateProvider::as_ref(ctx).get().set_user(None);
+            AuthStateProvider::as_ref(ctx).get().set_credentials(None);
+        });
+        set_local_onboarding_completed(&mut app, false);
+
+        let global_resource_handles = GlobalResourceHandles::mock(&mut app);
+        let (_, root_view) = app.add_window(WindowStyle::NotStealFocus, |ctx| {
+            RootView::new(
+                global_resource_handles,
+                NewWorkspaceSource::Empty {
+                    previous_active_window: None,
+                    shell: None,
+                },
+                ctx,
+            )
+        });
+
+        app.read(|ctx| {
+            assert!(
+                matches!(
+                    root_view.as_ref(ctx).auth_onboarding_state,
+                    AuthOnboardingState::Terminal(_)
+                ),
+                "a logged-out launch must go straight to the terminal when cloud is disabled"
+            );
+        });
+    });
+}

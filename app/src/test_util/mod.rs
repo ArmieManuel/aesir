@@ -1,5 +1,7 @@
 pub mod ai_agent_tasks;
 pub mod billing_unit;
+// AESIR: channel-state guard for cloud-disabled tests.
+pub mod cloud_disabled;
 pub mod settings;
 pub mod terminal;
 mod virtual_fs;

@@ -12,7 +12,8 @@ use warpui::{App, SingletonEntity};
 
 use super::{AuthManager, AuthManagerEvent, request_device_code_with_timeout};
 use crate::ServerApiProvider;
-use crate::auth::auth_view_modal::AuthRedirectPayload;
+use crate::auth::auth_view_modal::{AuthRedirectPayload, AuthViewVariant};
+use crate::test_util::cloud_disabled::CloudDisabledGuard;
 
 fn initialize_app(app: &mut App) {
     app.add_singleton_model(|_ctx| ServerApiProvider::new_for_test());
@@ -375,5 +376,51 @@ fn test_anonymous_linking_url_falls_back_to_sign_in_when_reauth_needed() {
                 "expected the sign-in URL, got {copied}"
             );
         });
+    });
+}
+
+#[test]
+fn login_gated_feature_does_not_open_login_when_cloud_disabled() {
+    App::test((), |mut app| async move {
+        app.add_singleton_model(|_ctx| ServerApiProvider::new_for_test());
+        app.add_singleton_model(|_| AuthStateProvider::new_anonymous_for_test());
+        app.add_singleton_model(AuthManager::new_for_test);
+
+        let attempts = Arc::new(AtomicUsize::new(0));
+        let attempts_for_closure = attempts.clone();
+        app.update(|ctx| {
+            ctx.subscribe_to_model(&AuthManager::handle(ctx), move |_, event, _| {
+                if matches!(event, AuthManagerEvent::AttemptedLoginGatedFeature { .. }) {
+                    attempts_for_closure.fetch_add(1, Ordering::Relaxed);
+                }
+            });
+        });
+
+        let attempt_gated_features = |app: &mut App| {
+            AuthManager::handle(&*app).update(app, |auth_manager, ctx| {
+                auth_manager.attempt_login_gated_feature(
+                    "test feature",
+                    AuthViewVariant::RequireLoginCloseable,
+                    ctx,
+                );
+                auth_manager.anonymous_user_hit_drive_object_limit(ctx);
+            });
+        };
+
+        attempt_gated_features(&mut app);
+        assert_eq!(
+            attempts.load(Ordering::Relaxed),
+            2,
+            "an anonymous user is prompted to log in when cloud is enabled"
+        );
+
+        attempts.store(0, Ordering::Relaxed);
+        let _guard = CloudDisabledGuard::new();
+        attempt_gated_features(&mut app);
+        assert_eq!(
+            attempts.load(Ordering::Relaxed),
+            0,
+            "no login prompt is requested when cloud is disabled"
+        );
     });
 }

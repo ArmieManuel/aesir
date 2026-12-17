@@ -1928,7 +1928,10 @@ impl RootView {
             workspace_setting,
         };
 
-        let auth_onboarding_state = if auth_state.is_logged_in() {
+        // AESIR: an offline build has no account to sign in to, so go straight to the terminal.
+        let auth_onboarding_state = if auth_state.is_logged_in()
+            || ChannelState::is_cloud_disabled()
+        {
             AuthOnboardingState::Terminal(workspace_args.create_workspace(ctx))
         } else {
             cfg_if! {

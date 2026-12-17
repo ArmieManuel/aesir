@@ -6791,6 +6791,10 @@ impl Workspace {
                 );
             }
             LeftPanelEvent::SignInRequested => {
+                // AESIR: no sign-in when cloud is disabled.
+                if ChannelState::is_cloud_disabled() {
+                    return;
+                }
                 self.open_require_login_modal(AuthViewVariant::RequireLoginCloseable, ctx);
                 self.require_login_modal.update(ctx, |modal, ctx| {
                     modal.start_sign_in(ctx);
@@ -10086,7 +10090,8 @@ impl Workspace {
             MenuItem::Separator,
         ]);
 
-        if self.auth_state.is_anonymous_or_logged_out() {
+        // AESIR: no sign-up or upgrade entries when cloud is disabled.
+        if self.auth_state.is_anonymous_or_logged_out() && !ChannelState::is_cloud_disabled() {
             items.push(
                 MenuItemFields::new("Sign up")
                     .with_on_select_action(WorkspaceAction::SignupAnonymousUser)
@@ -10108,7 +10113,7 @@ impl Workspace {
                     ))
                     .into_item(),
             );
-        } else {
+        } else if !ChannelState::is_cloud_disabled() {
             items.push(
                 MenuItemFields::new("Upgrade")
                     .with_on_select_action(WorkspaceAction::ShowUpgrade)
@@ -10116,11 +10121,14 @@ impl Workspace {
             );
         }
 
-        items.push(
-            MenuItemFields::new("Invite a friend")
-                .with_on_select_action(WorkspaceAction::ShowReferralSettingsPage)
-                .into_item(),
-        );
+        // AESIR: referrals need the cloud.
+        if !ChannelState::is_cloud_disabled() {
+            items.push(
+                MenuItemFields::new("Invite a friend")
+                    .with_on_select_action(WorkspaceAction::ShowReferralSettingsPage)
+                    .into_item(),
+            );
+        }
 
         if !self.auth_state.is_anonymous_or_logged_out() {
             items.push(
@@ -14951,6 +14959,10 @@ impl Workspace {
     }
 
     fn open_require_login_modal(&mut self, variant: AuthViewVariant, ctx: &mut ViewContext<Self>) {
+        // AESIR: never prompt for login when cloud is disabled.
+        if ChannelState::is_cloud_disabled() {
+            return;
+        }
         self.require_login_modal.update(ctx, |modal, ctx| {
             modal.set_variant(ctx, variant);
         });
@@ -24078,7 +24090,8 @@ impl Workspace {
                 entry_focus: GlobalSearchEntryFocus::Results,
             });
         }
-        if *WarpDriveSettings::as_ref(ctx).enable_warp_drive {
+        // AESIR: Warp Drive is cloud-only.
+        if *WarpDriveSettings::as_ref(ctx).enable_warp_drive && !ChannelState::is_cloud_disabled() {
             views.push(ToolPanelView::WarpDrive);
         }
         views

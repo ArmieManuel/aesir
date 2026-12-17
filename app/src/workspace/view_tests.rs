@@ -5826,3 +5826,31 @@ fn test_tab_group_rename_blur_does_not_commit_unfinished_name() {
         });
     });
 }
+
+#[test]
+fn left_panel_omits_drive_when_cloud_disabled() {
+    App::test((), |mut app| async move {
+        initialize_app(&mut app);
+
+        let enabled_views = app.read(Workspace::compute_left_panel_views);
+        assert!(
+            enabled_views.contains(&ToolPanelView::WarpDrive),
+            "Warp Drive is available while cloud is enabled"
+        );
+
+        let _guard = crate::test_util::cloud_disabled::CloudDisabledGuard::new();
+        let disabled_views = app.read(Workspace::compute_left_panel_views);
+        assert!(
+            !disabled_views.contains(&ToolPanelView::WarpDrive),
+            "Warp Drive must be omitted when cloud is disabled"
+        );
+        let expected_views: Vec<_> = enabled_views
+            .into_iter()
+            .filter(|view| *view != ToolPanelView::WarpDrive)
+            .collect();
+        assert_eq!(
+            disabled_views, expected_views,
+            "only Warp Drive is removed; local panels such as the project explorer and global search stay"
+        );
+    });
+}

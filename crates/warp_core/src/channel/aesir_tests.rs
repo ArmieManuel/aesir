@@ -133,3 +133,11 @@ fn other_hosts_are_not_forbidden() {
         assert!(!is_forbidden_remote_host(host), "{host} should be allowed");
     }
 }
+
+#[test]
+fn cloud_disabled_hides_shared_session_context_flag() {
+    use crate::context_flag::ContextFlag;
+
+    let _guard = StateGuard::with(ChannelConfig::aesir());
+    assert!(!ContextFlag::CreateSharedSession.is_enabled());
+}

@@ -43,6 +43,10 @@ fn disable_flag(flag: ContextFlag) {
 
 impl ContextFlag {
     pub fn is_enabled(&self) -> bool {
+        // AESIR: sharing a session needs the cloud.
+        if *self == Self::CreateSharedSession && ChannelState::is_cloud_disabled() {
+            return false;
+        }
         FLAG_STATES[*self as usize].load(Ordering::Relaxed)
     }
 
