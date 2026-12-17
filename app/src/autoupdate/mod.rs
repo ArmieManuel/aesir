@@ -806,6 +806,11 @@ async fn download_update(
     last_successful_update_id: Option<String>,
     server_api: Arc<ServerApi>,
 ) -> Result<DownloadReady> {
+    // AESIR: no update downloads in the offline build.
+    if ChannelState::is_cloud_disabled() {
+        return Ok(DownloadReady::No);
+    }
+
     if ChannelState::app_version().is_none() {
         log::info!("No tag set, not performing autoupdate.");
         return Ok(DownloadReady::No);

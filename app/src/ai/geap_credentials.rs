@@ -508,6 +508,14 @@ async fn exchange_identity_token_for_geap_credentials(
     identity_token: TaskIdentityToken,
     binding: &GeapMintBinding,
 ) -> Result<GeapCredentials, LoadGeapCredentialsError> {
+    // AESIR: no Google STS or IAM traffic in the offline build.
+    if warp_core::channel::ChannelState::is_cloud_disabled() {
+        return Err(LoadGeapCredentialsError::ExchangeToken {
+            status: None,
+            detail: "cloud services are disabled in this build".to_owned(),
+        });
+    }
+
     // STS token exchange.
     let response = http_client::Client::new()
         .post(STS_TOKEN_URL)

@@ -17,6 +17,11 @@ pub async fn fetch_channel_versions(
     include_changelogs: bool,
     is_daily: bool,
 ) -> Result<ChannelVersions> {
+    // AESIR: no update checks in the offline build.
+    if ChannelState::is_cloud_disabled() {
+        anyhow::bail!("cloud services are disabled in this build");
+    }
+
     if let Ok(path) = env::var("WARP_CHANNEL_VERSIONS_PATH") {
         // Load channel versions from local filesystem. Used for testing both
         // autoupdate and changelog behavior.

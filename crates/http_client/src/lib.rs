@@ -410,6 +410,13 @@ impl Client {
             prevent_sleep_reason,
         } = request;
 
+        // AESIR: the offline build only talks to loopback, so a stray hard-coded host fails
+        // here instead of leaving the machine.
+        if ChannelState::is_cloud_disabled() && !is_loopback_host(request.url()) {
+            // A schemeless URL never builds, which yields a `reqwest::Error` to return.
+            self.wrapped.get("aesir-cloud-disabled").build()?;
+        }
+
         if let Some(before_response_send_fn) = &self.before_request_sent {
             before_response_send_fn(&request, &serialized_payload);
         }
@@ -434,6 +441,18 @@ impl Client {
 
         Ok(Response(result))
     }
+}
+
+// AESIR: loopback check for the cloud-disabled guard.
+/// Whether `url` points at this machine.
+fn is_loopback_host(url: &reqwest::Url) -> bool {
+    url.host_str().is_some_and(|host| {
+        host.eq_ignore_ascii_case("localhost")
+            || host
+                .trim_matches(['[', ']'])
+                .parse::<std::net::IpAddr>()
+                .is_ok_and(|ip| ip.is_loopback())
+    })
 }
 
 /// Whether `url` has the origin of the Warp server or its RTC endpoint.

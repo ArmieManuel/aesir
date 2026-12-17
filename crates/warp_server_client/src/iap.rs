@@ -649,6 +649,11 @@ async fn fetch_iap_token_via_wif(
     service_account_email: String,
     endpoints: &WifEndpoints,
 ) -> Result<CachedToken> {
+    // AESIR: no Google STS or IAM traffic in the offline build.
+    if warp_core::channel::ChannelState::is_cloud_disabled() {
+        anyhow::bail!("cloud services are disabled in this build");
+    }
+
     // The WIF provider resource name is the `aud` of the server-injected bootstrap
     // JWT, so we read it straight off that token instead of carrying it as
     // separate client config.
