@@ -1,9 +1,13 @@
 mod config;
 mod state;
+// AESIR: offline channel config for the Aesir build.
+mod aesir;
 
 use std::fmt;
 
 pub use config::*;
+// AESIR: re-export offline URLs.
+pub use aesir::{OFFLINE_HTTP_URL, OFFLINE_WS_URL};
 pub use state::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -7,6 +7,8 @@ use url::{Origin, ParseError, Url};
 use warp_features::FeatureFlag;
 
 use super::Channel;
+// AESIR: loopback guard for URL overrides.
+use super::aesir::is_loopback_url;
 use crate::AppId;
 use crate::channel::config::{
     ChannelConfig, IapConfig, McpOAuthProviderConfig, OzConfig, RudderStackDestination,
@@ -92,6 +94,10 @@ impl ChannelState {
     pub fn override_server_root_url(url: impl Into<Cow<'static, str>>) -> Result<(), ParseError> {
         let url = url.into();
         Url::parse(&url)?;
+        // AESIR: overrides cannot redirect an offline build to a remote host.
+        if Self::is_cloud_disabled() && !is_loopback_url(&url) {
+            return Err(ParseError::IdnaError);
+        }
         let mut channel_state = CHANNEL_STATE.lock();
         channel_state.config.server_config.server_root_url = url;
         channel_state.config.server_config.iap_config = None;
@@ -101,6 +107,10 @@ impl ChannelState {
     pub fn override_ws_server_url(url: impl Into<Cow<'static, str>>) -> Result<(), ParseError> {
         let url = url.into();
         Url::parse(&url)?;
+        // AESIR: overrides cannot redirect an offline build to a remote host.
+        if Self::is_cloud_disabled() && !is_loopback_url(&url) {
+            return Err(ParseError::IdnaError);
+        }
         CHANNEL_STATE.lock().config.server_config.rtc_server_url = url;
         Ok(())
     }
@@ -110,12 +120,23 @@ impl ChannelState {
     ) -> Result<(), ParseError> {
         let url = url.into();
         Url::parse(&url)?;
+        // AESIR: overrides cannot redirect an offline build to a remote host.
+        if Self::is_cloud_disabled() && !is_loopback_url(&url) {
+            return Err(ParseError::IdnaError);
+        }
         CHANNEL_STATE
             .lock()
             .config
             .server_config
             .session_sharing_server_url = Some(url);
         Ok(())
+    }
+
+    // AESIR: single predicate the cloud clients and cloud UI short-circuit on.
+    /// Whether this build is offline and must make no requests to remote servers.
+    pub fn is_cloud_disabled() -> bool {
+        // TODO(human): decide how the Aesir build is recognised (see task brief).
+        todo!("TODO(human)")
     }
 
     pub fn uses_staging_server() -> bool {
@@ -288,6 +309,10 @@ impl ChannelState {
     ) -> Result<(), ParseError> {
         let url = url.into();
         Url::parse(&url)?;
+        // AESIR: overrides cannot redirect an offline build to a remote host.
+        if Self::is_cloud_disabled() && !is_loopback_url(&url) {
+            return Err(ParseError::IdnaError);
+        }
         CHANNEL_STATE
             .lock()
             .config
