@@ -135,8 +135,7 @@ impl ChannelState {
     // AESIR: single predicate the cloud clients and cloud UI short-circuit on.
     /// Whether this build is offline and must make no requests to remote servers.
     pub fn is_cloud_disabled() -> bool {
-        // TODO(human): decide how the Aesir build is recognised (see task brief).
-        todo!("TODO(human)")
+        CHANNEL_STATE.lock().config.app_id.organization() == "aesir"
     }
 
     pub fn uses_staging_server() -> bool {
