@@ -12,6 +12,12 @@ use regex::Regex;
 const USER_CLICKED_LINK: &str = "user-clicked link";
 const GUARDED: &str = "guarded";
 const NOT_USED_BY_AESIR: &str = "not used by aesir binary";
+/// Strings that are not requests: user agents, origin comparisons, type identifiers, keys, and
+/// shell snippets that are printed for the user to run.
+const INERT_STRING: &str = "inert string";
+const GUARDED_ELSEWHERE_PREFIX: &str = "guarded elsewhere: ";
+const GUARDED_ELSEWHERE_FETCH_AUTH_TOKENS: &str =
+    "guarded elsewhere: warp_server_client session.rs fetch_auth_tokens";
 
 /// (path relative to the repo root, reason). Paths use `/` separators.
 const ALLOWED: &[(&str, &str)] = &[
@@ -45,7 +51,7 @@ const ALLOWED: &[(&str, &str)] = &[
         USER_CLICKED_LINK,
     ),
     ("app/src/auth/login_slide.rs", USER_CLICKED_LINK),
-    ("app/src/autoupdate/linux.rs", GUARDED),
+    ("app/src/autoupdate/linux.rs", INERT_STRING),
     ("app/src/drive/import/modal_body.rs", USER_CLICKED_LINK),
     ("app/src/launch_configs/save_modal.rs", USER_CLICKED_LINK),
     ("app/src/pane_group/mod.rs", USER_CLICKED_LINK),
@@ -54,7 +60,10 @@ const ALLOWED: &[(&str, &str)] = &[
         USER_CLICKED_LINK,
     ),
     ("app/src/resource_center/sections.rs", USER_CLICKED_LINK),
-    ("app/src/server/server_api/harness_usage/wire.rs", GUARDED),
+    (
+        "app/src/server/server_api/harness_usage/wire.rs",
+        INERT_STRING,
+    ),
     ("app/src/settings_view/admin_actions.rs", USER_CLICKED_LINK),
     (
         "app/src/settings_view/agent_profiles_page.rs",
@@ -143,23 +152,29 @@ const ALLOWED: &[(&str, &str)] = &[
         "app/src/workspace/view/orchestration_launch_modal/view.rs",
         USER_CLICKED_LINK,
     ),
-    ("crates/app-installation-detection/src/lib.rs", GUARDED),
+    ("crates/app-installation-detection/src/lib.rs", INERT_STRING),
     ("crates/managed_secrets/src/gcp.rs", NOT_USED_BY_AESIR),
-    ("crates/mcp/src/runtime.rs", GUARDED),
+    ("crates/mcp/src/runtime.rs", INERT_STRING),
     (
         "crates/onboarding/src/slides/theme_picker_slide.rs",
         USER_CLICKED_LINK,
     ),
     ("crates/warp_cli/src/lib.rs", USER_CLICKED_LINK),
     ("crates/warp_core/src/channel/config.rs", NOT_USED_BY_AESIR),
-    ("crates/warp_server_auth/src/credentials.rs", GUARDED),
+    (
+        "crates/warp_server_auth/src/credentials.rs",
+        GUARDED_ELSEWHERE_FETCH_AUTH_TOKENS,
+    ),
     ("crates/warp_server_client/src/iap.rs", GUARDED),
-    ("crates/warp_server_client/src/public_api.rs", GUARDED),
+    ("crates/warp_server_client/src/public_api.rs", INERT_STRING),
     (
         "crates/warpui/src/rendering/wgpu/resources.rs",
         USER_CLICKED_LINK,
     ),
-    ("crates/warpui_extras/src/secure_storage/linux.rs", GUARDED),
+    (
+        "crates/warpui_extras/src/secure_storage/linux.rs",
+        INERT_STRING,
+    ),
 ];
 
 fn repo_root() -> PathBuf {
@@ -250,7 +265,8 @@ fn allowlist_reasons_are_known_and_paths_exist() {
     let root = repo_root();
     for (path, reason) in ALLOWED {
         assert!(
-            [USER_CLICKED_LINK, GUARDED, NOT_USED_BY_AESIR].contains(reason),
+            [USER_CLICKED_LINK, GUARDED, INERT_STRING, NOT_USED_BY_AESIR].contains(reason)
+                || reason.starts_with(GUARDED_ELSEWHERE_PREFIX),
             "unknown allowlist reason {reason:?} for {path}"
         );
         assert!(root.join(path).is_file(), "stale allowlist entry {path}");

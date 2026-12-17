@@ -59,6 +59,28 @@ pub(super) fn is_loopback_url(url: &str) -> bool {
     }
 }
 
+/// Whether `host` belongs to a service the Aesir build must never contact: Warp, Google APIs
+/// (including Firebase identity), Firebase hosting, RudderStack or Sentry.
+pub fn is_forbidden_remote_host(host: &str) -> bool {
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    let is_domain_or_subdomain = |domain: &str| {
+        host == domain
+            || host
+                .strip_suffix(domain)
+                .is_some_and(|prefix| prefix.ends_with('.'))
+    };
+    [
+        "warp.dev",
+        "googleapis.com",
+        "firebaseio.com",
+        "firebaseapp.com",
+        "sentry.io",
+    ]
+    .into_iter()
+    .any(is_domain_or_subdomain)
+        || host.contains("rudderstack")
+}
+
 #[cfg(all(test, not(feature = "test-util")))]
 #[path = "aesir_tests.rs"]
 mod tests;

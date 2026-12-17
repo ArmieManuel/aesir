@@ -7,7 +7,7 @@ use std::fmt;
 
 pub use config::*;
 // AESIR: re-export offline URLs.
-pub use aesir::{OFFLINE_HTTP_URL, OFFLINE_WS_URL};
+pub use aesir::{OFFLINE_HTTP_URL, OFFLINE_WS_URL, is_forbidden_remote_host};
 pub use state::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

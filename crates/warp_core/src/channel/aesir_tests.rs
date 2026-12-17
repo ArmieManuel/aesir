@@ -1,6 +1,6 @@
 use parking_lot::{Mutex, MutexGuard};
 
-use super::{OFFLINE_HTTP_URL, is_loopback_url};
+use super::{OFFLINE_HTTP_URL, is_forbidden_remote_host, is_loopback_url};
 use crate::AppId;
 use crate::channel::{Channel, ChannelConfig, ChannelState};
 
@@ -102,4 +102,34 @@ fn loopback_detection_rejects_lookalike_hosts() {
     assert!(!is_loopback_url("http://localhost.evil.com"));
     assert!(!is_loopback_url("http://127.0.0.1.evil.com"));
     assert!(!is_loopback_url("not a url"));
+}
+
+#[test]
+fn forbidden_remote_hosts_are_matched_by_domain() {
+    for host in [
+        "app.warp.dev",
+        "WARP.DEV.",
+        "oz.warp.dev",
+        "identitytoolkit.googleapis.com",
+        "securetoken.googleapis.com",
+        "o123.ingest.sentry.io",
+        "hosted.rudderstack.com",
+    ] {
+        assert!(is_forbidden_remote_host(host), "{host} should be forbidden");
+    }
+}
+
+#[test]
+fn other_hosts_are_not_forbidden() {
+    for host in [
+        "api.github.com",
+        "github.com",
+        "auth.x.ai",
+        "warp.dev.evil.com",
+        "notwarp.dev",
+        "localhost",
+        "127.0.0.1",
+    ] {
+        assert!(!is_forbidden_remote_host(host), "{host} should be allowed");
+    }
 }

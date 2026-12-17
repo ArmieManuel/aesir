@@ -142,6 +142,15 @@ impl AssetCacheExt for AssetCache {
 
 /// Fetches a file from the given `url` to memory.
 async fn fetch_file_to_memory(url: Url) -> Result<Bytes, anyhow::Error> {
+    // AESIR: the offline build never fetches from Warp, Google identity, RudderStack or Sentry.
+    if warp_core::channel::ChannelState::is_cloud_disabled()
+        && url
+            .host_str()
+            .is_some_and(warp_core::channel::is_forbidden_remote_host)
+    {
+        anyhow::bail!("cloud services are disabled in this build");
+    }
+
     cfg_if::cfg_if! {
         if #[cfg(target_family = "wasm")] {
             let response = reqwest::get(url).await?;
