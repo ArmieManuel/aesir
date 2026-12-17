@@ -162,6 +162,14 @@ where
         operation_name,
     } = req;
 
+    // AESIR: no GraphQL traffic in the offline build.
+    if ChannelState::is_cloud_disabled() {
+        return Err(GraphQLError::HttpError {
+            status: StatusCode::SERVICE_UNAVAILABLE,
+            body: "cloud services are disabled in this build".to_owned(),
+        });
+    }
+
     let response = client
         .execute(req)
         .await

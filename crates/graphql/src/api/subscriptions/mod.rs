@@ -43,6 +43,11 @@ where
     F: Fn(Option<Q>) -> Result<T> + Unpin + Send,
     V: QueryVariables + Serialize + Unpin + Send + 'static,
 {
+    // AESIR: no GraphQL subscriptions in the offline build.
+    if warp_core::channel::ChannelState::is_cloud_disabled() {
+        anyhow::bail!("cloud services are disabled in this build");
+    }
+
     // TODO: eventually, we might want to explore re-using the client. But for now,
     // we only have one subscription so let's just create a new one (we have to
     // anyways for retry logic).
