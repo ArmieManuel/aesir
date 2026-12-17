@@ -311,6 +311,11 @@ impl TelemetryApi {
             return Ok(());
         }
 
+        // AESIR: telemetry never leaves the machine in the offline build.
+        if ChannelState::is_cloud_disabled() {
+            return Ok(());
+        }
+
         if settings_snapshot.should_disable_telemetry() {
             log::info!("Not sending batched messages because telemetry is disabled.");
             return Ok(());
