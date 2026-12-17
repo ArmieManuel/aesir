@@ -379,6 +379,7 @@ fn test_anonymous_linking_url_falls_back_to_sign_in_when_reauth_needed() {
     });
 }
 
+// AESIR: test for the offline build.
 #[test]
 fn login_gated_feature_does_not_open_login_when_cloud_disabled() {
     App::test((), |mut app| async move {

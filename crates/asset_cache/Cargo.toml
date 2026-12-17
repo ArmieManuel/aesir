@@ -19,4 +19,5 @@ log.workspace = true
 reqwest.workspace = true
 url.workspace = true
 warpui_core.workspace = true
+# AESIR: forbidden-host check when cloud is disabled.
 warp_core.workspace = true

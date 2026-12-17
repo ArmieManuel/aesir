@@ -660,11 +660,13 @@ fn onboarding_slides_skip_content_deep_link_terminal() {
     });
 }
 
+// AESIR: test for the offline build.
 #[test]
 fn onboarding_skips_auth_when_cloud_disabled() {
     App::test((), |mut app| async move {
-        crate::workspace::view::tests::initialize_app(&mut app);
+        // Take the guard first so the whole test body runs under the channel-state lock.
         let _guard = crate::test_util::cloud_disabled::CloudDisabledGuard::new();
+        crate::workspace::view::tests::initialize_app(&mut app);
         app.update(|ctx| {
             AuthStateProvider::as_ref(ctx).get().set_user(None);
             AuthStateProvider::as_ref(ctx).get().set_credentials(None);

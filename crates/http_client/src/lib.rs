@@ -418,7 +418,8 @@ impl Client {
                 .host_str()
                 .is_some_and(warp_core::channel::is_forbidden_remote_host)
         {
-            // A schemeless URL never builds, which yields a `reqwest::Error` to return.
+            // `reqwest::Error` has no public constructor and this function must return one, so
+            // build a schemeless URL, which always fails, and return that error.
             self.wrapped.get("aesir-cloud-disabled").build()?;
         }
 
@@ -546,6 +547,37 @@ impl<'a> RequestBuilder<'a> {
     /// Sends the request to the endpoint, which is assumed to be a streaming server-sent-events
     /// endpoint, and returns a corresponding `EventSource`.
     pub fn eventsource(self) -> EventSourceStream {
+        // AESIR: this path calls reqwest directly, so apply the same forbidden-host check as
+        // `execute_inner` and yield a single transport error instead of connecting.
+        if ChannelState::is_cloud_disabled()
+            && self
+                .wrapped
+                .try_clone()
+                .and_then(|builder| builder.build().ok())
+                .and_then(|request| {
+                    request
+                        .url()
+                        .host_str()
+                        .map(warp_core::channel::is_forbidden_remote_host)
+                })
+                .unwrap_or(false)
+        {
+            // `reqwest::Error` has no public constructor; a schemeless URL never builds.
+            let err = reqwest::Client::new()
+                .get("aesir-cloud-disabled")
+                .build()
+                .expect_err("a schemeless URL must not build");
+            let blocked = futures::stream::once(future::ready(Err(
+                reqwest_eventsource::Error::Transport(err),
+            )));
+            cfg_if::cfg_if! {
+                if #[cfg(target_family = "wasm")] {
+                    return blocked.boxed_local();
+                } else {
+                    return blocked.boxed();
+                }
+            }
+        }
         let prevent_sleep_reason = self.prevent_sleep_reason;
         cfg_if::cfg_if! {
             if #[cfg(target_family = "wasm")] {

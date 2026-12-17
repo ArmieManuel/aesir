@@ -5827,21 +5827,21 @@ fn test_tab_group_rename_blur_does_not_commit_unfinished_name() {
     });
 }
 
+// AESIR: test for the offline build.
 #[test]
 fn left_panel_omits_drive_when_cloud_disabled() {
     App::test((), |mut app| async move {
+        // Take the guard first so the whole test body runs under the channel-state lock.
+        let guard = crate::test_util::cloud_disabled::CloudDisabledGuard::enabled();
         initialize_app(&mut app);
 
-        let enabled_views = {
-            let _guard = crate::test_util::cloud_disabled::CloudDisabledGuard::enabled();
-            app.read(Workspace::compute_left_panel_views)
-        };
+        let enabled_views = app.read(Workspace::compute_left_panel_views);
         assert!(
             enabled_views.contains(&ToolPanelView::WarpDrive),
             "Warp Drive is available while cloud is enabled"
         );
 
-        let _guard = crate::test_util::cloud_disabled::CloudDisabledGuard::new();
+        guard.disable();
         let disabled_views = app.read(Workspace::compute_left_panel_views);
         assert!(
             !disabled_views.contains(&ToolPanelView::WarpDrive),

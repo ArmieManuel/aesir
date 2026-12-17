@@ -19,10 +19,17 @@
   #define MyAppPublisher "Aesir"
   #define MyAppURL "https://github.com/ArmieManuel/aesir"
   #define AumidPrefix "dev.aesir."
+  ; AESIR: registry and data paths follow AppId dev.aesir.Aesir, not Warp's names.
+  #define RegVendorKey "SOFTWARE\Aesir"
+  #define DataVendorDir "aesir"
+  #define PathTaskDescription "Add Aesir to PATH"
 #else
   #define MyAppPublisher "Denver Technologies, Inc."
   #define MyAppURL "https://www.warp.dev/"
   #define AumidPrefix "dev.warp."
+  #define RegVendorKey "SOFTWARE\Warp.dev"
+  #define DataVendorDir "warp"
+  #define PathTaskDescription "Add Warp to PATH"
 #endif
 #ifndef TargetProfileDir
   #define TargetProfileDir "target\release-lto-debug_assertions"
@@ -120,8 +127,8 @@ Source: "{#AssetsDir}\{#Arch}\dxil.dll"; DestDir: "{app}"
 Source: "{#TargetProfileDir}\resources\*"; DestDir: "{app}\resources"; Flags: ignoreversion recursesubdirs
 
 [Registry]
-Root: HKCU; Subkey: "SOFTWARE\Warp.dev\{#MyAppName}"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "SOFTWARE\Warp.dev\{#MyAppName}"; ValueType: string; ValueName: "InstallationPath"; ValueData: "{app}\{#MyAppExeName}"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "{#RegVendorKey}\{#MyAppName}"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "{#RegVendorKey}\{#MyAppName}"; ValueType: string; ValueName: "InstallationPath"; ValueData: "{app}\{#MyAppExeName}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\App Paths\{#MyAppExeName}"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName}"; Flags: uninsdeletekey
 ; cleanup "Open Warp Here" registry entries
 Root: HKA; Subkey: "Software\Classes\Directory\shell\{#MyAppName}"; Flags: deletekey
@@ -144,11 +151,11 @@ Root: HKA; Subkey: "Software\Classes\Directory\Background\shell\{#MyAppName}Wind
 Root: HKA; Subkey: "Software\Classes\Directory\Background\shell\{#MyAppName}Window\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""{#MyAppName}://action/new_window?path=%V"""
 
 [Tasks]
-Name: addToPath; Description: "Add Warp to PATH"
+Name: addToPath; Description: "{#PathTaskDescription}"
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{userappdata}\warp\{#MyAppName}"
-Type: filesandordirs; Name: "{localappdata}\warp\{#MyAppName}"
+Type: filesandordirs; Name: "{userappdata}\{#DataVendorDir}\{#MyAppName}"
+Type: filesandordirs; Name: "{localappdata}\{#DataVendorDir}\{#MyAppName}"
 Type: filesandordirs; Name: "{app}\bin"
 
 [Icons]

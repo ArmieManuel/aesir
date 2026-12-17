@@ -92,6 +92,8 @@ Run this after each CI build and each upstream merge.
 
 Do this on the Windows laptop and the Ubuntu laptop.
 
+**Important: close and uninstall any Warp OSS build first.** Aesir currently runs on Warp's OSS channel, so on Windows it shares the single-instance mutex `Local\WarpOss_SingleInstance`, the pipe `WarpOss_URI_CHANNEL` and the `warposs` URI scheme with any Warp OSS build. Uninstall every Warp OSS build, including the earlier `warp-oss` CI artifact. Otherwise launching `aesir.exe` may just open a Warp OSS window, and the check would measure the wrong program. A dedicated Aesir channel is planned after Phase 1.
+
 ### Windows
 
 1. Install the CI-built `AesirSetup.exe`.
@@ -110,6 +112,14 @@ Do this on the Windows laptop and the Ubuntu laptop.
 2. In a terminal, run `sudo ss -tpn | grep aesir` in a loop (for example, `watch -n 5 "sudo ss -tpn | grep aesir"`). Or use `nethogs`.
 3. Repeat steps 3 to 5 from the Windows check.
 
+### DNS check
+
+This catches lookups that never open a connection you can see.
+
+- Ubuntu: run `sudo tcpdump -n -i any port 53` while using Aesir.
+- Windows: run `Clear-DnsClientCache` before starting. After the session, run `Get-DnsClientCache | Where-Object Entry -match 'warp|google|firebase|rudderstack|sentry'`.
+- Pass: none of the forbidden hosts appear.
+
 ### Claude Code
 
 Run the official, unmodified `claude` binary in an Aesir pane. Sign in through Claude Code's own login. Aesir does not handle the Claude login or store its token.
@@ -119,6 +129,7 @@ Phase 1 is done when the user reports a pass on both laptops.
 ## Known gaps
 
 These are known and deferred:
+- Aesir runs on Warp's OSS channel for now. On Windows it shares the `Local\WarpOss_SingleInstance` mutex, the `WarpOss_URI_CHANNEL` pipe and the `warposs` URI scheme with any Warp OSS build, so uninstall those before testing. A dedicated Aesir channel is planned after Phase 1.
 - Oz and cloud-agent menu entries are still visible.
 - Some "sign in" buttons in settings pages remain. They cannot open the login modal.
 - Referral, billing, and teams settings pages are not audited.

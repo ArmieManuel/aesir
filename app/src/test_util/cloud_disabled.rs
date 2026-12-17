@@ -18,6 +18,11 @@ impl CloudDisabledGuard {
 }
 
 impl CloudDisabledGuard {
+    /// Switches to the Aesir config while keeping the lock this guard already holds.
+    pub fn disable(&self) {
+        ChannelState::set(ChannelState::new(Channel::Oss, ChannelConfig::aesir()));
+    }
+
     pub fn enabled() -> Self {
         let guard = STATE_LOCK.lock();
         ChannelState::set(ChannelState::init());
