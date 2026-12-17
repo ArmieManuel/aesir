@@ -22,6 +22,12 @@ name = "warp-oss"
 path = "src/bin/oss.rs"
 test = false
 
+# AESIR: offline Aesir build on ChannelConfig::aesir().
+[[bin]]
+name = "aesir"
+path = "src/bin/aesir.rs"
+test = false
+
 [[bin]]
 name = "warp"
 path = "src/bin/local.rs"
