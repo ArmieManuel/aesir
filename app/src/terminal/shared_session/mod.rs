@@ -357,6 +357,10 @@ pub fn join_link(session_id: &SessionId) -> String {
 
 /// Returns the full session sharing URL given a path.
 pub fn connect_endpoint(path: String) -> Option<String> {
+    // AESIR: session sharing has no endpoint in the offline build.
+    if ChannelState::is_cloud_disabled() {
+        return None;
+    }
     let base = ChannelState::session_sharing_server_url()?;
     if FeatureFlag::SessionSharingAcls.is_enabled() {
         let version = ChannelState::app_version().unwrap_or("v0.00.000");
