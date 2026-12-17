@@ -1,0 +1,109 @@
+name: aesir
+
+on:
+  push:
+    branches: [aesir]
+  workflow_dispatch:
+    inputs:
+      bin:
+        description: Cargo binary to build
+        required: false
+        default: warp-oss
+        type: string
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -C debuginfo=line-tables-only --cfg=web_sys_unstable_apis
+  WARP_SKIP_COMMON_SKILLS_INSTALL: "1"
+  WARP_SKIP_SUDO_PROMPT: "1"
+  BIN: ${{ inputs.bin || 'warp-oss' }}
+
+concurrency:
+  group: aesir-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+          df -h
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: aesir-linux
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -y
+          ./script/linux/install_build_deps
+
+      - name: Disk usage before build
+        run: df -h
+
+      - name: Build
+        run: cargo build --release --bin "$BIN" --features gui
+
+      - name: Disk usage after build
+        if: always()
+        run: df -h
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aesir-linux
+          path: target/release/${{ inputs.bin || 'warp-oss' }}
+          if-no-files-found: error
+
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 350
+    steps:
+      - name: Enable long paths
+        shell: bash
+        run: git config --system core.longpaths true
+
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Set CARGO_HOME
+        shell: bash
+        run: echo "CARGO_HOME=C:\cargo" >> "$GITHUB_ENV"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: aesir-windows
+
+      - name: Install build dependencies
+        shell: pwsh
+        run: ./script/windows/install_build_deps.ps1
+
+      - name: Install protoc
+        shell: pwsh
+        run: choco install protoc -y --no-progress
+
+      - name: Disk usage before build
+        shell: pwsh
+        run: Get-PSDrive C | Format-List Name, Used, Free
+
+      - name: Build
+        shell: pwsh
+        run: cargo build --release --bin $env:BIN --features gui
+
+      - name: Disk usage after build
+        if: always()
+        shell: pwsh
+        run: Get-PSDrive C | Format-List Name, Used, Free
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aesir-windows
+          path: target/release/${{ inputs.bin || 'warp-oss' }}.exe
+          if-no-files-found: error
