@@ -453,6 +453,14 @@ impl AuthSession {
     }
 
     fn fetch_auth_tokens(&self, token: FirebaseToken) -> BoxFuture<'static, TokenRefreshResult> {
+        // AESIR: never trade tokens with Firebase or the Warp proxy in the offline build.
+        if ChannelState::is_cloud_disabled() {
+            return Box::pin(async {
+                Err(TokenRefreshError::unexpected(anyhow::anyhow!(
+                    "cloud services are disabled in this build"
+                )))
+            });
+        }
         let client = self.client.clone();
         let firebase_api_key = ChannelState::firebase_api_key();
         let direct_url = token.access_token_url(&firebase_api_key);
