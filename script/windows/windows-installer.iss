@@ -15,11 +15,11 @@
   #define ReleaseChannel "dev"
 #endif
 #if ReleaseChannel == "aesir"
-  ; AESIR: no upstream publisher/URL/AUMID prefix for the offline fork.
+  // AESIR: no upstream publisher/URL/AUMID prefix for the offline fork.
   #define MyAppPublisher "Aesir"
   #define MyAppURL "https://github.com/ArmieManuel/aesir"
   #define AumidPrefix "dev.aesir."
-  ; AESIR: registry and data paths follow AppId dev.aesir.Aesir, not Warp's names.
+  // AESIR: registry and data paths follow AppId dev.aesir.Aesir, not Warp's names.
   #define RegVendorKey "SOFTWARE\Aesir"
   #define DataVendorDir "aesir"
   #define PathTaskDescription "Add Aesir to PATH"

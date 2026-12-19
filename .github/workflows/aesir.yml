@@ -119,7 +119,20 @@ jobs:
       - name: Test warp_core
         run: cargo test --release -p warp_core
 
+      # AESIR: the warp lib test binary starved the runner of memory; add swap
+      # and cap parallelism so the link step survives.
+      - name: Add swap
+        run: |
+          sudo fallocate -l 16G /swapfile2
+          sudo chmod 600 /swapfile2
+          sudo mkswap /swapfile2
+          sudo swapon /swapfile2
+          free -h
+
       - name: Test cloud-disabled behaviour
+        env:
+          CARGO_BUILD_JOBS: "2"
+          CARGO_PROFILE_RELEASE_DEBUG: "0"
         run: cargo test --release -p warp --features gui --lib -- cloud_disabled
 
       - name: Disk usage after tests
