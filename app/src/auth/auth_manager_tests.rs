@@ -386,6 +386,8 @@ fn login_gated_feature_does_not_open_login_when_cloud_disabled() {
         app.add_singleton_model(|_ctx| ServerApiProvider::new_for_test());
         app.add_singleton_model(|_| AuthStateProvider::new_anonymous_for_test());
         app.add_singleton_model(AuthManager::new_for_test);
+        // AESIR: the cloud-enabled half sends telemetry, which needs a context provider.
+        app.update(warp_core::telemetry::testing::MockTelemetryContextProvider::register);
 
         let attempts = Arc::new(AtomicUsize::new(0));
         let attempts_for_closure = attempts.clone();
