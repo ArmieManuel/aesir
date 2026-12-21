@@ -61,6 +61,8 @@ ai_types.workspace = true
 alphanumeric-sort = "1.5.7"
 anyhow.workspace = true
 arrayvec.workspace = true
+# AESIR: wraps the bundled Herdr CLI.
+aesir_herdr.workspace = true
 asset_cache.workspace = true
 asset_macro.workspace = true
 async-broadcast.workspace = true

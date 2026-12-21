@@ -15392,6 +15392,7 @@ name = "warp"
 version = "0.1.0"
 dependencies = [
  "addr",
+ "aesir_herdr",
  "aha-reqwest-eventsource",
  "aho-corasick",
  "ai",

@@ -1,5 +1,7 @@
 #![allow(clippy::doc_lazy_continuation)]
 
+// AESIR: glue for the bundled Herdr agent host.
+mod aesir;
 mod ai;
 mod alloc;
 mod antivirus;
@@ -3303,6 +3305,11 @@ fn launch(ctx: &mut warpui::AppContext, app_state: Option<AppState>, launch_mode
             IntervalTimer::handle(ctx).update(ctx, |timer, _| {
                 timer.mark_interval_end("WINDOWS_CREATED");
             });
+
+            // AESIR: start the bundled Herdr agent host (offline build only).
+            if warp_core::channel::ChannelState::is_cloud_disabled() {
+                aesir::herdr::on_launch(ctx);
+            }
 
             // TODO(ben): We should skip this for LaunchMode::Test.
             #[cfg(any(target_os = "macos", target_os = "windows"))]

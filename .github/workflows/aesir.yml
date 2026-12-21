@@ -167,6 +167,10 @@ jobs:
           sudo apt-get update -y
           ./script/linux/install_build_deps
 
+      # AESIR: fast, UI-free tests for the Herdr wrapper run before the heavy app tests.
+      - name: Test aesir_herdr
+        run: cargo test --release -p aesir_herdr
+
       - name: Test warp_core
         run: cargo test --release -p warp_core
 
@@ -284,6 +288,11 @@ jobs:
           name: herdr-windows
           path: ${{ runner.temp }}/herdr-stage/herdr.exe
           if-no-files-found: error
+
+      # AESIR: Herdr wrapper tests (runner, locate, command quoting) on Windows.
+      - name: Test aesir_herdr
+        shell: pwsh
+        run: cargo test -p aesir_herdr
 
       # Builds aesir.exe, prepares resources, and runs Inno Setup unsigned. A failure here
       # still lets the zip step below produce the fallback artifact from the built exe.

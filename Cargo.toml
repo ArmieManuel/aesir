@@ -29,6 +29,8 @@ publish = false
 
 [workspace.dependencies]
 # Local workspace crates. This lets us reference them in other crates without specifying a path.
+# AESIR: wraps the bundled Herdr CLI.
+aesir_herdr = { path = "crates/aesir_herdr" }
 ai = { path = "crates/ai" }
 ai_types = { path = "crates/ai_types" }
 app-installation-detection = { path = "crates/app-installation-detection" }
