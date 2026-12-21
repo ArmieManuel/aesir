@@ -60,3 +60,35 @@ fn system_runner_applies_env() {
         .unwrap();
     assert_eq!(out.stdout.trim(), "zed");
 }
+
+#[cfg(windows)]
+fn leaky() -> (&'static str, Vec<String>) {
+    (
+        "powershell",
+        vec![
+            "-NoProfile".into(),
+            "-Command".into(),
+            "Start-Process powershell -ArgumentList '-NoProfile','-Command','Start-Sleep 5' -NoNewWindow; echo hi".into(),
+        ],
+    )
+}
+
+#[cfg(unix)]
+fn leaky() -> (&'static str, Vec<String>) {
+    ("sh", vec!["-c".into(), "sleep 5 & echo hi".into()])
+}
+
+#[test]
+fn background_process_holding_pipe_does_not_hang_run() {
+    let (prog, args) = leaky();
+    let started = Instant::now();
+    let out = SystemRunner
+        .run(Path::new(prog), &args, &[], Duration::from_secs(3))
+        .unwrap();
+    assert!(
+        started.elapsed() < Duration::from_secs(3),
+        "{:?}",
+        started.elapsed()
+    );
+    assert!(out.stdout.contains("hi"), "{out:?}");
+}

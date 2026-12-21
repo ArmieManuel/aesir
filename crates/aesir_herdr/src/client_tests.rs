@@ -19,6 +19,8 @@ enum Resp {
         stderr: String,
     },
     TimedOut,
+    /// Blocks for the given time, but never longer than the call's timeout.
+    Stall(Duration),
 }
 
 fn ok(stdout: &str) -> Resp {
@@ -80,7 +82,7 @@ impl Runner for FakeRunner {
         _program: &Path,
         args: &[String],
         env: &[(String, String)],
-        _timeout: Duration,
+        timeout: Duration,
     ) -> io::Result<CommandOutput> {
         self.record(args, env, false);
         let key = args[2..]
@@ -99,6 +101,10 @@ impl Runner for FakeRunner {
             queue[0].clone()
         };
         match resp {
+            Resp::Stall(d) => {
+                std::thread::sleep(d.min(timeout));
+                Err(io::Error::new(io::ErrorKind::TimedOut, "timed out"))
+            }
             Resp::TimedOut => Err(io::Error::new(io::ErrorKind::TimedOut, "timed out")),
             Resp::Out {
                 success,
@@ -163,6 +169,20 @@ fn ensure_server_gives_up() {
     assert_eq!(h.ensure_server(&[]), Err(HerdrError::ServerUnavailable));
     assert!(started.elapsed() < Duration::from_secs(6));
     assert_eq!(fake.spawns().len(), 1);
+}
+
+#[test]
+fn ensure_server_is_bounded_when_status_calls_stall() {
+    let fake = FakeRunner::default();
+    fake.script("status server", vec![Resp::Stall(Duration::from_secs(60))]);
+    let (h, _d) = herdr(&fake);
+    let started = Instant::now();
+    assert_eq!(h.ensure_server(&[]), Err(HerdrError::ServerUnavailable));
+    assert!(
+        started.elapsed() < Duration::from_secs(7),
+        "{:?}",
+        started.elapsed()
+    );
 }
 
 #[test]

@@ -1,6 +1,8 @@
 use std::io::{self, Read};
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::sync::mpsc::{self, Receiver};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -13,6 +15,8 @@ const DETACHED_PROCESS: u32 = 0x0000_0008;
 #[cfg(windows)]
 const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
 
+/// How long to wait for the pipes to close after the child has exited.
+const PIPE_GRACE: Duration = Duration::from_millis(300);
 const POLL_INTERVAL: Duration = Duration::from_millis(10);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,14 +57,38 @@ fn command(program: &Path, args: &[String], env: &[(String, String)]) -> Command
     cmd
 }
 
-fn drain<T: Read + Send + 'static>(pipe: Option<T>) -> thread::JoinHandle<String> {
+/// Captured pipe output, readable at any time, plus a signal that the pipe hit EOF.
+struct Captured {
+    buf: Arc<Mutex<Vec<u8>>>,
+    eof: Receiver<()>,
+}
+
+impl Captured {
+    fn text(&self) -> String {
+        String::from_utf8_lossy(&self.buf.lock().unwrap_or_else(|e| e.into_inner())).into_owned()
+    }
+}
+
+fn drain<T: Read + Send + 'static>(pipe: Option<T>) -> Captured {
+    let buf = Arc::new(Mutex::new(Vec::new()));
+    let (tx, eof) = mpsc::channel();
+    let shared = Arc::clone(&buf);
     thread::spawn(move || {
-        let mut bytes = Vec::new();
         if let Some(mut pipe) = pipe {
-            let _ = pipe.read_to_end(&mut bytes);
+            let mut chunk = [0u8; 4096];
+            while let Ok(n) = pipe.read(&mut chunk) {
+                if n == 0 {
+                    break;
+                }
+                shared
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .extend_from_slice(&chunk[..n]);
+            }
         }
-        String::from_utf8_lossy(&bytes).into_owned()
-    })
+        let _ = tx.send(());
+    });
+    Captured { buf, eof }
 }
 
 impl Runner for SystemRunner {
@@ -98,10 +126,18 @@ impl Runner for SystemRunner {
             }
             thread::sleep(POLL_INTERVAL);
         };
+        // A grandchild that inherited the pipes can keep them open after the child exits;
+        // wait only a short grace period and return what was captured so far.
+        let grace_end =
+            Instant::now() + PIPE_GRACE.min(deadline.saturating_duration_since(Instant::now()));
+        for captured in [&stdout, &stderr] {
+            let left = grace_end.saturating_duration_since(Instant::now());
+            let _ = captured.eof.recv_timeout(left);
+        }
         Ok(CommandOutput {
             success: status.success(),
-            stdout: stdout.join().unwrap_or_default(),
-            stderr: stderr.join().unwrap_or_default(),
+            stdout: stdout.text(),
+            stderr: stderr.text(),
         })
     }
 

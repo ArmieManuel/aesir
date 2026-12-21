@@ -1,7 +1,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::runner::{CommandOutput, Runner, CALL_TIMEOUT};
 use crate::{
@@ -15,7 +15,9 @@ pub const OFFLINE_CONFIG: &str = "[update]\nversion_check = false\nmanifest_chec
 
 const CONFIG_ENV: &str = "HERDR_CONFIG_PATH";
 const SERVER_POLL_INTERVAL: Duration = Duration::from_millis(250);
-const SERVER_POLL_ATTEMPTS: u32 = 20;
+const SERVER_WAIT: Duration = Duration::from_secs(5);
+/// A status query is local and fast; a stuck one must not eat the whole wait budget.
+const STATUS_TIMEOUT: Duration = Duration::from_secs(1);
 
 /// Aesir owns this file, so it is overwritten on every call.
 pub fn write_offline_config(path: &Path) -> io::Result<()> {
@@ -75,12 +77,16 @@ impl<R: Runner> Herdr<R> {
     }
 
     pub fn server_running(&self) -> bool {
+        self.server_running_within(STATUS_TIMEOUT)
+    }
+
+    fn server_running_within(&self, timeout: Duration) -> bool {
         self.runner
             .run(
                 &self.bin,
                 &args::server_status(),
                 &[self.config_env()],
-                CALL_TIMEOUT,
+                timeout,
             )
             .map(|out| parse_server_running(out.success, &out.stdout))
             .unwrap_or(false)
@@ -99,9 +105,13 @@ impl<R: Runner> Herdr<R> {
         self.runner
             .spawn_detached(&self.bin, &args::server_start(), &spawn_env)
             .map_err(|e| io_failure(&e))?;
-        for _ in 0..SERVER_POLL_ATTEMPTS {
-            thread::sleep(SERVER_POLL_INTERVAL);
-            if self.server_running() {
+        let end = Instant::now() + SERVER_WAIT;
+        while Instant::now() < end {
+            thread::sleep(SERVER_POLL_INTERVAL.min(end.saturating_duration_since(Instant::now())));
+            let budget = end.saturating_duration_since(Instant::now());
+            if self
+                .server_running_within(STATUS_TIMEOUT.min(budget.max(Duration::from_millis(100))))
+            {
                 return Ok(());
             }
         }
