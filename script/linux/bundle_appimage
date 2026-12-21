@@ -27,6 +27,16 @@ if [ "$RELEASE_CHANNEL" = "aesir" ]; then
   # AESIR: BINARY_NAME has no "warp" prefix to strip for this channel.
   PACKAGE_NAME="aesir"
 fi
+if [ "$RELEASE_CHANNEL" = "aesir" ]; then
+  # AESIR: the linuxdeploy plugin installs Herdr from this directory.
+  for f in herdr LICENSE-HERDR; do
+    if [ ! -f "${AESIR_HERDR_DIR:-}/$f" ]; then
+      echo "ERROR: AESIR_HERDR_DIR must contain $f" >&2
+      exit 1
+    fi
+  done
+  export AESIR_HERDR_DIR
+fi
 
 
 # Adding NO_STRIP to stop linuxdeploy from attempting to strip symbols

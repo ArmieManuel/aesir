@@ -17,6 +17,8 @@ env:
   WARP_SKIP_COMMON_SKILLS_INSTALL: "1"
   WARP_SKIP_SUDO_PROMPT: "1"
   BIN: ${{ inputs.bin || 'aesir' }}
+  # AESIR: the one place that pins the Herdr release bundled with Aesir.
+  HERDR_TAG: v0.9.5
 
 concurrency:
   group: aesir-${{ github.ref }}
@@ -66,12 +68,61 @@ jobs:
         if: env.BIN == 'aesir'
         run: python3 script/aesir/gen_icons.py app/channels/aesir/icon/no-padding
 
+      # AESIR: Herdr is built unmodified from HERDR_TAG outside the repo checkout, using
+      # its own pinned toolchain (rust-toolchain.toml applies only inside its clone dir).
+      - name: Install Zig for Herdr
+        if: env.BIN == 'aesir'
+        uses: vercel-labs/setup-zig@83c1594f26b86da8a9a8ddd9b5ee5f3af0f96943 # v1.0.2
+        with:
+          version: 0.16.0
+
+      - name: Build Herdr
+        if: env.BIN == 'aesir'
+        run: |
+          sudo apt-get install -y cmake ninja-build
+          src="$RUNNER_TEMP/herdr-src"
+          stage="$RUNNER_TEMP/herdr-stage"
+          git clone --depth 1 --branch "$HERDR_TAG" https://github.com/herdrdev/herdr "$src"
+          mkdir -p "$stage"
+          cd "$src"
+          channel="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)"
+          echo "Herdr toolchain: $channel"
+          rustup toolchain install "$channel" --profile minimal
+          # Herdr's own flags apply, not Aesir's workspace RUSTFLAGS.
+          env -u RUSTFLAGS cargo build --release --locked
+          install -m755 target/release/herdr "$stage/herdr"
+          install -m644 LICENSE "$stage/LICENSE-HERDR"
+          "$stage/herdr" --version || true
+          ls -l "$stage"
+          echo "AESIR_HERDR_DIR=$stage" >> "$GITHUB_ENV"
+
+      - name: Upload Herdr binary
+        if: env.BIN == 'aesir'
+        uses: actions/upload-artifact@v4
+        with:
+          name: herdr-linux
+          path: ${{ runner.temp }}/herdr-stage/herdr
+          if-no-files-found: error
+
       - name: Bundle AppImage
         if: env.BIN == 'aesir'
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           ./script/linux/bundle --channel aesir --packages appimage
           ls -l target/release/bundle/linux/
+
+      # AESIR: proves the AppImage carries Herdr and its license.
+      - name: Verify Herdr in AppImage
+        if: env.BIN == 'aesir'
+        run: |
+          scratch="$RUNNER_TEMP/appimage-check"
+          mkdir -p "$scratch"
+          cd "$scratch"
+          "$GITHUB_WORKSPACE/target/release/bundle/linux/Aesir-x86_64.AppImage" --appimage-extract > /dev/null
+          ls -l squashfs-root/usr/bin
+          ls -l squashfs-root/opt/warpdotdev/aesir
+          test -x squashfs-root/usr/bin/herdr
+          test -f squashfs-root/usr/bin/LICENSE-HERDR
 
       - name: Disk usage after build
         if: always()
@@ -189,6 +240,48 @@ jobs:
         shell: pwsh
         run: python script/aesir/gen_icons.py app/channels/aesir/icon/no-padding
 
+      # AESIR: Herdr is built unmodified from HERDR_TAG outside the repo checkout (same drive
+      # as the workspace), using its own pinned toolchain via its rust-toolchain.toml.
+      - name: Install Zig for Herdr
+        if: env.BIN == 'aesir'
+        uses: vercel-labs/setup-zig@83c1594f26b86da8a9a8ddd9b5ee5f3af0f96943 # v1.0.2
+        with:
+          version: 0.16.0
+
+      - name: Build Herdr
+        if: env.BIN == 'aesir'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Output "RUNNER_TEMP=$env:RUNNER_TEMP workspace=$env:GITHUB_WORKSPACE"
+          $src = Join-Path $env:RUNNER_TEMP 'herdr-src'
+          $stage = Join-Path $env:RUNNER_TEMP 'herdr-stage'
+          git clone --depth 1 --branch $env:HERDR_TAG https://github.com/herdrdev/herdr $src
+          if ($LASTEXITCODE -ne 0) { throw 'git clone failed' }
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Push-Location $src
+          $channel = (Select-String -Path rust-toolchain.toml -Pattern '^channel\s*=\s*"(.*)"').Matches[0].Groups[1].Value
+          Write-Output "Herdr toolchain: $channel"
+          rustup toolchain install $channel --profile minimal
+          if ($LASTEXITCODE -ne 0) { throw 'rustup install failed' }
+          # Herdr's own .cargo/config.toml flags apply, not Aesir's workspace RUSTFLAGS.
+          Remove-Item Env:RUSTFLAGS
+          cargo build --release --locked
+          if ($LASTEXITCODE -ne 0) { throw 'herdr build failed' }
+          Copy-Item target\release\herdr.exe "$stage\herdr.exe"
+          Copy-Item LICENSE "$stage\LICENSE-HERDR"
+          Pop-Location
+          Get-ChildItem $stage | Format-Table Name, Length
+          "AESIR_HERDR_DIR=$stage" >> $env:GITHUB_ENV
+
+      - name: Upload Herdr binary
+        if: env.BIN == 'aesir'
+        uses: actions/upload-artifact@v4
+        with:
+          name: herdr-windows
+          path: ${{ runner.temp }}/herdr-stage/herdr.exe
+          if-no-files-found: error
+
       # Builds aesir.exe, prepares resources, and runs Inno Setup unsigned. A failure here
       # still lets the zip step below produce the fallback artifact from the built exe.
       - name: Bundle installer
@@ -219,6 +312,9 @@ jobs:
           }
           Copy-Item "$assets\OpenConsole.exe" "$stage\x64"
           Copy-Item "app\assets\bundled\bootstrap\pwsh.ps1" $stage
+          # AESIR: bundle Herdr beside aesir.exe.
+          Copy-Item "$env:AESIR_HERDR_DIR\herdr.exe" $stage
+          Copy-Item "$env:AESIR_HERDR_DIR\LICENSE-HERDR" $stage
           Compress-Archive -Path "$stage\*" -DestinationPath aesir-windows.zip -Force
           if (Test-Path script\windows\Output\AesirSetup.exe) {
             Write-Output "Installer built: script\windows\Output\AesirSetup.exe"

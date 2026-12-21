@@ -76,4 +76,13 @@ echo "Copying bundled resources to $DEST_RESOURCES"
 mkdir -p "$DEST_RESOURCES"
 cp -R "$WARP_BUNDLED_RESOURCES_DIR/." "$DEST_RESOURCES/"
 
+# AESIR: ship the bundled Herdr (and its license) beside the app, exposed in usr/bin too.
+if [ -n "$AESIR_HERDR_DIR" ]; then
+  echo "Installing Herdr from $AESIR_HERDR_DIR"
+  install -m755 "$AESIR_HERDR_DIR/herdr" "$OPT_DIR/herdr"
+  install -m644 "$AESIR_HERDR_DIR/LICENSE-HERDR" "$OPT_DIR/LICENSE-HERDR"
+  ln -s "../../opt/warpdotdev/$WARP_PACKAGE_NAME/herdr" "$APPDIR/usr/bin/herdr"
+  ln -s "../../opt/warpdotdev/$WARP_PACKAGE_NAME/LICENSE-HERDR" "$APPDIR/usr/bin/LICENSE-HERDR"
+fi
+
 echo "Successfully restructured AppDir for Warp"

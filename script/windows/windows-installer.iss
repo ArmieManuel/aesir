@@ -125,6 +125,11 @@ Source: "..\..\app\assets\bundled\bootstrap\pwsh.ps1"; DestDir: "{app}"
 Source: "{#AssetsDir}\{#Arch}\dxcompiler.dll"; DestDir: "{app}"
 Source: "{#AssetsDir}\{#Arch}\dxil.dll"; DestDir: "{app}"
 Source: "{#TargetProfileDir}\resources\*"; DestDir: "{app}\resources"; Flags: ignoreversion recursesubdirs
+#if ReleaseChannel == "aesir"
+; AESIR: bundled Herdr and its license, staged next to aesir.exe by bundle.ps1.
+Source: "{#TargetProfileDir}\herdr.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#TargetProfileDir}\LICENSE-HERDR"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 
 [Registry]
 Root: HKCU; Subkey: "{#RegVendorKey}\{#MyAppName}"; Flags: uninsdeletekey

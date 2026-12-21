@@ -317,6 +317,16 @@ if ($env:SKIP_SETTINGS_SCHEMA -ne '1' -and -not $env:SETTINGS_SCHEMA_EXECUTABLE 
     $env:SETTINGS_SCHEMA_EXECUTABLE = $BINARY_PATH
 }
 $BUNDLED_RESOURCES_DIR = "$CARGO_TARGET_OUTPUT_DIR\resources"
+if ("$CHANNEL" -eq 'aesir') {
+    # AESIR: stage Herdr next to aesir.exe for the installer and zip.
+    foreach ($f in 'herdr.exe', 'LICENSE-HERDR') {
+        $herdrFile = Join-Path "$env:AESIR_HERDR_DIR" $f
+        if (-not (Test-Path -LiteralPath $herdrFile -PathType Leaf)) {
+            throw "Missing $f; set AESIR_HERDR_DIR to the Herdr staging directory."
+        }
+        Copy-Item -LiteralPath $herdrFile -Destination "$CARGO_TARGET_OUTPUT_DIR\$f" -Force
+    }
+}
 Write-Output 'Preparing bundled resources...'
 & "$WINDOWS_INSTALLER_DIR\prepare_bundled_resources.ps1" -DestinationDir "$BUNDLED_RESOURCES_DIR" -Channel "$CHANNEL"
 if (-Not $?) {
