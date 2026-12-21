@@ -22,18 +22,20 @@ pub fn server_start() -> Vec<String> {
     with_session(&["server"])
 }
 
-/// The folder is passed as a single argv element; it is never shell-joined.
+/// The folder is passed as a single argv element; it is never shell-joined. `--flag=value`
+/// keeps a value starting with `-` from being read as a flag.
 pub fn workspace_create(cwd: &Path, label: &str) -> Vec<String> {
-    let mut args = with_session(&["workspace", "create", "--cwd"]);
-    args.push(cwd.to_string_lossy().into_owned());
-    args.push("--label".to_string());
-    args.push(label.to_string());
+    let mut args = with_session(&["workspace", "create"]);
+    args.push(format!("--cwd={}", cwd.to_string_lossy()));
+    args.push(format!("--label={label}"));
     args.push("--no-focus".to_string());
     args
 }
 
 pub fn agent_start(name: &str, pane_id: &str) -> Vec<String> {
-    with_session(&["agent", "start", name, "--kind", "claude", "--pane", pane_id])
+    with_session(&[
+        "agent", "start", name, "--kind", "claude", "--pane", pane_id,
+    ])
 }
 
 #[cfg(test)]

@@ -4,11 +4,11 @@ use crate::HerdrError;
 
 /// Herdr may print warnings around its JSON, so the last line that parses wins.
 fn last_json_line(stdout: &str) -> Option<Value> {
-    stdout
-        .lines()
-        .rev()
-        .find_map(|line| serde_json::from_str::<Value>(line.trim()).ok())
-        .filter(Value::is_object)
+    stdout.lines().rev().find_map(|line| {
+        serde_json::from_str::<Value>(line.trim())
+            .ok()
+            .filter(Value::is_object)
+    })
 }
 
 /// Returns the root pane id of the newly created workspace.
@@ -33,13 +33,15 @@ pub fn parse_server_running(success: bool, stdout: &str) -> bool {
     {
         return running;
     }
-    stdout.lines().next().map(str::trim) == Some("status: running")
+    stdout.lines().any(|line| line.trim() == "status: running")
 }
 
 /// Extracts e.g. `0.9.5` from `herdr 0.9.5`.
 pub fn parse_version(stdout: &str) -> Option<String> {
-    let mut words = stdout.lines().next()?.split_whitespace();
-    (words.next()? == "herdr").then(|| words.next().map(String::from))?
+    stdout.lines().find_map(|line| {
+        let mut words = line.split_whitespace();
+        (words.next()? == "herdr").then(|| words.next().map(String::from))?
+    })
 }
 
 #[cfg(test)]

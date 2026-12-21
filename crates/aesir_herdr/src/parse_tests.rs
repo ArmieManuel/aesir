@@ -40,3 +40,27 @@ fn parse_version_fixture() {
     assert_eq!(parse_version(VERSION).as_deref(), Some("0.9.5"));
     assert_eq!(parse_version("nonsense"), None);
 }
+
+#[test]
+fn trailing_numeric_noise_line_does_not_hide_json() {
+    let noisy = format!("{STOP_JSON}\n0\nnull\n");
+    assert!(!parse_server_running(true, &noisy));
+    let noisy = format!("{RUN_JSON}\n0\n");
+    assert!(parse_server_running(true, &noisy));
+    let create = format!("{CREATE}\n0\n");
+    assert_eq!(parse_workspace_create(&create).unwrap(), "w1:p1");
+}
+
+#[test]
+fn text_fallbacks_scan_all_lines() {
+    assert!(parse_server_running(true, "warning: x\nstatus: running\n"));
+    assert!(!parse_server_running(
+        true,
+        "warning: x\nstatus: not running\n"
+    ));
+    assert!(!parse_server_running(true, "warning: x\n"));
+    assert_eq!(
+        parse_version("warning: x\nherdr 0.9.5\n").as_deref(),
+        Some("0.9.5")
+    );
+}

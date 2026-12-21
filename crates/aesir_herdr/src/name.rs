@@ -43,7 +43,11 @@ pub fn agent_name_for(folder: &Path, existing: &[String]) -> String {
 }
 
 fn truncate(s: &str, max: usize) -> String {
-    s.chars().take(max).collect::<String>().trim_end_matches('-').to_string()
+    s.chars()
+        .take(max)
+        .collect::<String>()
+        .trim_end_matches('-')
+        .to_string()
 }
 
 #[cfg(test)]

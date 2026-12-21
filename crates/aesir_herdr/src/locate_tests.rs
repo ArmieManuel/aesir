@@ -25,7 +25,10 @@ fn locate_override_missing_falls_back() {
     let p = d.path().join(BIN);
     std::fs::write(&p, b"").unwrap();
     let missing = d.path().join("nope");
-    assert_eq!(locate_bundled_herdr(d.path(), Some(missing.as_os_str())), Some(p));
+    assert_eq!(
+        locate_bundled_herdr(d.path(), Some(missing.as_os_str())),
+        Some(p)
+    );
 }
 
 #[test]
