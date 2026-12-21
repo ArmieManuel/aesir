@@ -266,6 +266,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'rustup install failed' }
           # Herdr's own .cargo/config.toml flags apply, not Aesir's workspace RUSTFLAGS.
           Remove-Item Env:RUSTFLAGS
+          # The runner's VS 18 STL rejects Zig's bundled clang when compiling the SIMD C++ code,
+          # so build libghostty-vt without SIMD (a supported build option, same output otherwise).
+          $env:LIBGHOSTTY_VT_SIMD = 'false'
           cargo build --release --locked
           if ($LASTEXITCODE -ne 0) { throw 'herdr build failed' }
           Copy-Item target\release\herdr.exe "$stage\herdr.exe"
