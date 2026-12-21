@@ -1,0 +1,2 @@
+status: not running
+socket: C:\Users\sebas\AppData\Roaming\herdr\sessions\aesir\herdr.sock
