@@ -126,6 +126,21 @@ Run the official, unmodified `claude` binary in an Aesir pane. Sign in through C
 
 Phase 1 is done when the user reports a pass on both laptops.
 
+## Herdr (Phase 2)
+
+Herdr is a terminal agent multiplexer. It ships inside Aesir, so there is nothing to install.
+
+- **Bundled, not installed.** CI builds Herdr unmodified from tag `HERDR_TAG` (currently `v0.9.5`), defined once in `.github/workflows/aesir.yml`. The build ships `herdr` / `herdr.exe` and `LICENSE-HERDR` next to `aesir`. Aesir runs only that binary (or `AESIR_HERDR_BIN`, a developer override). It never searches `PATH` and never asks you to install Herdr.
+- **License.** Herdr is Apache-2.0, by herdrdev/herdr (https://github.com/herdrdev/herdr). No Herdr code is copied into Aesir; Aesir only calls the `herdr` CLI.
+- **Bump the version.** Change the one `HERDR_TAG` line in `.github/workflows/aesir.yml`, push, and check the CI build.
+- **Own session.** Aesir uses its own Herdr session, `aesir`. It never touches the default session.
+- **Network kept off.** Aesir writes its own config and passes it through `HERDR_CONFIG_PATH`, with `[update] version_check = false` and `manifest_check = false`. The file is written before the Herdr server first starts. Aesir never touches `%APPDATA%\herdr\config.toml`. Never run `herdr update`.
+- **On launch.** Aesir starts the Herdr server for session `aesir` in the background if it is not already running. If Herdr is missing it shows "Aesir's agent host is missing; reinstall Aesir." once per launch and carries on.
+- **New Claude agent here.** The command palette and the context menu have "New Claude agent here". It starts the official `claude` through `herdr agent start --kind claude` in the current local folder. In a remote session it refuses with "New Claude agent needs a local folder".
+- **Agents tab.** The "Agents" tab runs `herdr` against session `aesir`, so it lists the agents and survives closing and reopening Aesir. Inside Herdr, press `ctrl+b q` to leave. Windows has no per-agent attach.
+- **Optional: `herdr integration install claude`.** It adds hook entries to `~/.claude/settings.json`, and agents need it to resume after a reboot. Aesir never runs it. If you run it, target the bundled binary.
+- **Warp's Claude Code plugin is off.** Warp's own plugin (`claude plugin marketplace add warpdotdev/claude-code-warp`) is never installed or offered in Aesir. It would edit your Claude Code setup and reach Warp's servers. The install chip is hidden and the auto-install paths return early.
+
 ## Known gaps
 
 These are known and deferred:
@@ -139,3 +154,5 @@ These are known and deferred:
 - Inno uninstall does not yet remove the data directories.
 - The Linux build still uses the `/opt/warpdotdev` prefix.
 - There is no macOS build.
+- Windows Defender flagged the CI-built `herdr.exe` as `Trojan:Win32/Bearfoos.A!ml`. It is an ML heuristic hit on an unsigned binary; the false-positive report is pending. Herdr's Windows binaries are unsigned.
+- Aesir does not run `herdr integration install claude`, so agents do not resume after a reboot until you run it yourself.

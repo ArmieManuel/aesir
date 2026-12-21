@@ -1218,6 +1218,11 @@ impl AgentInputFooter {
         }
         #[cfg(not(target_family = "wasm"))]
         {
+            // AESIR: no Warp plugin install/update chip in Aesir.
+            if warp_core::channel::ChannelState::is_cloud_disabled() {
+                return None;
+            }
+
             if self.plugin_operation_in_progress
                 || self.terminal_model.lock().is_shared_ambient_agent_session()
                 || !FeatureFlag::HOANotifications.is_enabled()

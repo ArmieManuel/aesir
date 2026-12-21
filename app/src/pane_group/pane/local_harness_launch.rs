@@ -8,6 +8,7 @@ use cloud_object_models::{AgentConfigSnapshot, HarnessConfig, HarnessModelConfig
 use shell_words::quote as shell_quote;
 use uuid::Uuid;
 use warp_cli::agent::{Harness, HarnessTransport};
+use warp_core::channel::ChannelState;
 use warp_terminal::shell::ShellType;
 
 use crate::ai::agent_sdk::driver::AgentDriverError;
@@ -33,6 +34,10 @@ pub(super) struct PreparedLocalHarnessLaunch {
 }
 
 async fn ensure_local_claude_child_plugins(manager: &dyn CliAgentPluginManager) {
+    // AESIR: never install Warp's Claude Code plugins (they come from Warp's repository).
+    if ChannelState::is_cloud_disabled() {
+        return;
+    }
     // Most environments should follow the standard Claude plugin setup path so
     // hidden local children retain the same notification support as regular
     // Claude sessions. The exception is local marketplace override testing:

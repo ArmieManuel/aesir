@@ -5,6 +5,7 @@ use std::{env, fs, io};
 
 use async_trait::async_trait;
 use serde_json::Value;
+use warp_core::channel::ChannelState;
 use warp_terminal::shell::ShellType;
 
 use super::{
@@ -59,7 +60,8 @@ impl CliAgentPluginManager for ClaudeCodePluginManager {
     }
 
     fn can_auto_install(&self) -> bool {
-        true
+        // AESIR: the plugin comes from Warp's own repository; Aesir never installs it.
+        !ChannelState::is_cloud_disabled()
     }
 
     fn is_installed(&self) -> bool {

@@ -3604,6 +3604,10 @@ impl AgentDriver {
         foreground: &ModelSpawner<Self>,
         events: &SetupClientEventReporter,
     ) -> Result<(), AgentDriverError> {
+        // AESIR: never install Warp's Claude Code plugins (they come from Warp's repository).
+        if warp_core::channel::ChannelState::is_cloud_disabled() {
+            return Ok(());
+        }
         let harness_name = harness.cli_agent().command_prefix();
         let requires_platform_plugin = harness.requires_verified_platform_plugin();
         let shell_launch_data = foreground

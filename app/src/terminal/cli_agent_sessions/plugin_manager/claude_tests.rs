@@ -24,6 +24,18 @@ fn version_below(version: &str) -> String {
 }
 
 #[test]
+fn cloud_disabled_claude_plugin_not_auto_installed() {
+    {
+        let _guard = crate::test_util::cloud_disabled::CloudDisabledGuard::new();
+        assert!(!ClaudeCodePluginManager::new(None, None, None).can_auto_install());
+    }
+    {
+        let _guard = crate::test_util::cloud_disabled::CloudDisabledGuard::enabled();
+        assert!(ClaudeCodePluginManager::new(None, None, None).can_auto_install());
+    }
+}
+
+#[test]
 fn installed_when_plugin_present() {
     let dir = tempfile::tempdir().unwrap();
     let plugins_dir = dir.path().join("plugins");
