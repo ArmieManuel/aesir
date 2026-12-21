@@ -269,6 +269,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "aesir_herdr"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "aha-reqwest-eventsource"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

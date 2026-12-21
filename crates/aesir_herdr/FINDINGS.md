@@ -92,3 +92,8 @@ connection itself (curl subprocess to herdr.dev) is unobserved.
 Server PID 15684 (started by this task) was stopped; no `herdr.exe` process remains. No claude
 probe was started, so no workspace/agent needed cleanup. `%APPDATA%\herdr\sessions\aesir\` remains
 (socket stubs + log) from the session run.
+
+## Synthetic fixture
+
+`tests/fixtures/workspace_create.docs.json` is SYNTHETIC, written from the response shape documented
+on herdr.dev, not recorded from a real run. Replace it with real output in Task 1b.
